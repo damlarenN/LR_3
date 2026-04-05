@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Помощь.Онлайн - Платформа добровольческой помощи</title>
+    
+    <!-- Подключаем Leaflet для карт -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        header h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        #map {
+            height: 400px;
+            border-radius: 10px;
+            z-index: 1;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .requests-list {
+            margin-top: 20px;
+        }
+
+        .request-item {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border-left: 5px solid #667eea;
+            transition: transform 0.2s;
+        }
+
+        .request-item:hover {
+            transform: translateX(5px);
+        }
+
+        .request-item h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .request-item p {
+            color: #666;
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+
+        .request-meta {
+            display: flex;
+            gap: 20px;
+            margin-top: 10px;
+            font-size: 0.9em;
+            color: #999;
+        }
+
+        .request-meta span {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        .coordinates-info {
+            background: #e3f2fd;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 0.9em;
+            color: #1976d2;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .category-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .category-humanitarian { background: #ffe0b2; color: #e65100; }
+        .category-medical { background: #ffcdd2; color: #c62828; }
+        .category-transport { background: #c8e6c9; color: #2e7d32; }
+        .category-psychological { background: #d1c4e9; color: #4527a0; }
+        .category-other { background: #e0e0e0; color: #424242; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤝 Помощь.Онлайн</h1>
+            <p>Платформа координации добровольческой деятельности «СоциумТех»</p>
+        </header>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number" id="totalRequests">0</div>
+                <div class="stat-label">Всего запросов</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="activeRequests">0</div>
+                <div class="stat-label">Активных</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="todayRequests">0</div>
+                <div class="stat-label">Сегодня</div>
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <div class="card">
+                <h2>📍 Выберите место на карте</h2>
+                <div id="map"></div>
+                <div class="coordinates-info" id="coordsInfo">
+                    Кликните на карту, чтобы выбрать местоположение
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>📝 Создать запрос на помощь</h2>
+                <form id="helpForm">
+                    <div class="form-group">
+                        <label for="category">Категория помощи *</label>
+                        <select id="category" required>
+                            <option value="">Выберите категорию</option>
+                            <option value="humanitarian">Гуманитарная помощь</option>
+                            <option value="medical">Медицинская помощь</option>
+                            <option value="transport">Транспортная помощь</option>
+                            <option value="psychological">Психологическая поддержка</option>
+                            <option value="other">Другое</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="title">Заголовок *</label>
+                        <input type="text" id="title" placeholder="Краткое описание проблемы" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="description">Подробное описание *</label>
+                        <textarea id="description" placeholder="Опишите, какая помощь требуется..." required></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="deadline">Срок актуальности *</label>
+                        <input type="date" id="deadline" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="contact">Контактные данные *</label>
+                        <input type="text" id="contact" placeholder="Телефон или email" required>
+                    </div>
+
+                    <input type="hidden" id="latitude">
+                    <input type="hidden" id="longitude">
+
+                    <button type="submit" class="btn">➕ Создать запрос</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📋 Активные запросы</h2>
+            <div class="requests-list" id="requestsList">
+                <div class="empty-state">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                    </svg>
+                    <p>Пока нет активных запросов. Будьте первыми!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Инициализация карты (Санкт-Петербург)
+        const map = L.map('map').setView([59.9343, 30.3351], 12);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        let selectedMarker = null;
+        let requests = JSON.parse(localStorage.getItem('helpRequests')) || [];
+
+        // Обработка клика по карте
+        map.on('click', function(e) {
+            const { lat, lng } = e.latlng;
+            
+            if (selectedMarker) {
+                map.removeLayer(selectedMarker);
+            }
+            
+            selectedMarker = L.marker([lat, lng]).addTo(map);
+            
+            document.getElementById('latitude').value = lat.toFixed(6);
+            document.getElementById('longitude').value = lng.toFixed(6);
+            
+            document.getElementById('coordsInfo').innerHTML = 
+                `<strong>Выбрано:</strong> Широта: ${lat.toFixed(6)}, Долгота: ${lng.toFixed(6)}`;
+        });
+
+        // Добавление существующих маркеров на карту
+        function addMarkersToMap() {
+            requests.forEach(req => {
+                if (req.latitude && req.longitude) {
+                    const marker = L.marker([req.latitude, req.longitude])
+                        .addTo(map)
+                        .bindPopup(`<b>${req.title}</b><br>${req.categoryName}`);
+                }
+            });
+        }
+
+        // Получение названия категории
+        function getCategoryName(category) {
+            const categories = {
+                'humanitarian': 'Гуманитарная помощь',
+                'medical': 'Медицинская помощь',
+                'transport': 'Транспортная помощь',
+                'psychological': 'Психологическая поддержка',
+                'other': 'Другое'
+            };
+            return categories[category] || category;
+        }
+
+        // Получение класса для категории
+        function getCategoryClass(category) {
+            return `category-${category}`;
+        }
+
+        // Форматирование даты
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('ru-RU');
+        }
+
+        // Проверка, сегодня ли создана запись
+        function isToday(dateString) {
+            const date = new Date(dateString);
+            const today = new Date();
+            return date.toDateString() === today.toDateString();
+        }
+
+        // Обновление статистики
+        function updateStats() {
+            document.getElementById('totalRequests').textContent = requests.length;
+            document.getElementById('activeRequests').textContent = requests.filter(r => {
+                return new Date(r.deadline) >= new Date();
+            }).length;
+            document.getElementById('todayRequests').textContent = requests.filter(r => isToday(r.createdAt)).length;
+        }
+
+        // Отображение списка запросов
+        function renderRequests() {
+            const list = document.getElementById('requestsList');
+            
+            if (requests.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                        </svg>
+                        <p>Пока нет активных запросов. Будьте первыми!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = requests.map(req => `
+                <div class="request-item">
+                    <span class="category-badge ${getCategoryClass(req.category)}">
+                        ${getCategoryName(req.category)}
+                    </span>
+                    <h3>${req.title}</h3>
+                    <p>${req.description}</p>
+                    <p><strong>📞 Контакт:</strong> ${req.contact}</p>
+                    <div class="request-meta">
+                        <span>📅 Создан: ${formatDate(req.createdAt)}</span>
+                        <span>⏰ Актуально до: ${formatDate(req.deadline)}</span>
+                        ${req.latitude ? `<span>📍 ${req.latitude.toFixed(4)}, ${req.longitude.toFixed(4)}</span>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Обработка отправки формы
+        document.getElementById('helpForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const latitude = document.getElementById('latitude').value;
+            const longitude = document.getElementById('longitude').value;
+
+            if (!latitude || !longitude) {
+                alert('⚠️ Пожалуйста, выберите место на карте!');
+                return;
+            }
+
+            const newRequest = {
+                id: Date.now(),
+                category: document.getElementById('category').value,
+                categoryName: getCategoryName(document.getElementById('category').value),
+                title: document.getElementById('title').value,
+                description: document.getElementById('description').value,
+                deadline: document.getElementById('deadline').value,
+                contact: document.getElementById('contact').value,
+                latitude: parseFloat(latitude),
+                longitude: parseFloat(longitude),
+                createdAt: new Date().toISOString()
+            };
+
+            requests.unshift(newRequest);
+            localStorage.setItem('helpRequests', JSON.stringify(requests));
+
+            // Добавляем маркер на карту
+            L.marker([newRequest.latitude, newRequest.longitude])
+                .addTo(map)
+                .bindPopup(`<b>${newRequest.title}</b><br>${newRequest.categoryName}`)
+                .openPopup();
+
+            // Перемещаем карту к новому маркеру
+            map.setView([newRequest.latitude, newRequest.longitude], 14);
+
+            // Очищаем форму
+            this.reset();
+            if (selectedMarker) {
+                map.removeLayer(selectedMarker);
+                selectedMarker = null;
+            }
+            document.getElementById('coordsInfo').textContent = 'Кликните на карту, чтобы выбрать местоположение';
+
+            // Обновляем отображение
+            renderRequests();
+            updateStats();
+
+            alert('✅ Запрос успешно создан!');
+        });
+
+        // Инициализация при загрузке
+        renderRequests();
+        updateStats();
+        addMarkersToMap();
+
+        // Установка минимальной даты (сегодня)
+        document.getElementById('deadline').min = new Date().toISOString().split('T')[0];
+    </script>
+</body>
+</html>
